@@ -9,6 +9,7 @@
  * @returns {Promise<void>}
  */
 const errors = [];
+const messages = [];
 let consoleOutput = '';
 
 /**
@@ -207,6 +208,7 @@ async function softAssert(actual, assertionType, expected, message, operator) {
     if (cucumberThis && cucumberThis.attach) {
       cucumberThis.attach(`<div style="color:red;"> ${errmsg} </div>`);
     }
+    messages.push(errmsg);
     errors.push(err);
   }
 }
@@ -234,6 +236,15 @@ async function handleTextAssertion(actual, expected) {
  * This function throws all the collected errors at the end of the test run
  */
 function throwCollectedErrors() {
+  if (messages.length > 0) {
+    console.log('MESSAGES' + messages);
+    const formattedMessages = messages.join('\n');
+    if (cucumberThis && cucumberThis.attach) {
+      cucumberThis.attach(`${formattedMessages}`);
+    }
+    messages.length = 0; //empty messages buffer
+  }
+  
   if (errors.length > 0) {
     const formattedErrorMessages = errors.map(err => {
       const match = err.message.match(/Expected substring: (.*)\nReceived string: (.*)/);
@@ -245,9 +256,6 @@ function throwCollectedErrors() {
     const fullErrorMessage = `Collected assertion errors:\n${formattedErrorMessages}`;
     const cleanConsoleOutput = consoleOutput.replace(/\x1b\[[0-9;]*m/g, ''); // Remove color codes
     const consoleMessage = `<div style="color:red;">${fullErrorMessage}</div>\n${cleanConsoleOutput}`;
-    if (cucumberThis && cucumberThis.attach) {
-      cucumberThis.attach(`${consoleMessage}`);
-    }
     errors.length = 0; // Empty error buffer
     throw new Error(consoleMessage);
   }
